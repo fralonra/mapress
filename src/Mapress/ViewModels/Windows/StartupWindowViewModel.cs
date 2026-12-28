@@ -19,10 +19,10 @@ public partial class StartupWindowViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task NewAsync()
+    private void New()
     {
         WorkspaceService.Current.NewProjectAndSetCurrent(NewProject.GetParameter());
-        await LifetimeService.Current.TrySwitchWindow<EditorWindow>();
+        LifetimeService.Current.TrySwitchWindow<EditorWindow>();
     }
 
     [ReactiveCommand]
@@ -31,7 +31,7 @@ public partial class StartupWindowViewModel : ViewModelBase
         var opened = await GlobalCmdsViewModel.Current.OpenCommand.Execute(path).ToTask();
         if (opened)
         {
-            await LifetimeService.Current.TrySwitchWindow<EditorWindow>();
+            LifetimeService.Current.TrySwitchWindow<EditorWindow>();
         }
     }
 }

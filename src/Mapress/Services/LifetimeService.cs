@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Mapress.Common;
 using Mapress.Settings;
 using Mapress.Views;
@@ -74,7 +74,7 @@ public sealed class LifetimeService
 
     }
 
-    public async Task Startup()
+    public void Startup()
     {
         // TODO: parse cli args
 
@@ -91,16 +91,16 @@ public sealed class LifetimeService
 
         RequestThemeChange();
 
-        await TrySwitchWindow<StartupWindow>();
+        TrySwitchWindow<StartupWindow>();
     }
 
-    public async Task TrySwitchWindow<T>()
+    public void TrySwitchWindow<T>()
         where T : Window, new()
     {
-        await TrySwitchWindow(() => new T());
+        TrySwitchWindow(() => new T());
     }
 
-    public async Task TrySwitchWindow<T>(Func<T> initializer)
+    public void TrySwitchWindow<T>(Func<T> initializer)
     where T : Window, new()
     {
         _preventShutdown = true;
@@ -124,7 +124,7 @@ public sealed class LifetimeService
         });
     }
 
-    public async Task TryShutdown()
+    public void TryShutdown()
     {
         TryCloseMainWindow();
     }
@@ -162,7 +162,7 @@ public sealed class LifetimeService
     private void TryCloseMainWindow(Action? onClosed)
     {
         var prevWindow = MainWindow;
-        if (prevWindow is IPostClosed window && onClosed is Action)
+        if (prevWindow is IPostClosed window && onClosed is not null)
         {
             window.OnPostClosed((closed) =>
             {
@@ -178,7 +178,7 @@ public sealed class LifetimeService
         }
         prevWindow?.Close();
 
-        if (prevWindow is not IPostClosed && onClosed is Action)
+        if (prevWindow is not IPostClosed && onClosed is not null)
         {
             onClosed.Invoke();
         }

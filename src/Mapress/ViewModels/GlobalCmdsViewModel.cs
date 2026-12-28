@@ -158,9 +158,9 @@ public sealed partial class GlobalCmdsViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task CloseEditorAsync()
+    private void CloseEditor()
     {
-        await LifetimeService.Current.TrySwitchWindow<StartupWindow>();
+        LifetimeService.Current.TrySwitchWindow<StartupWindow>();
     }
 
     [ReactiveCommand]
@@ -327,9 +327,9 @@ public sealed partial class GlobalCmdsViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task ExitAppAsync()
+    private void ExitApp()
     {
-        await LifetimeService.Current.TryShutdown();
+        LifetimeService.Current.TryShutdown();
     }
 
     [ReactiveCommand]

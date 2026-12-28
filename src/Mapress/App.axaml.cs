@@ -1,5 +1,4 @@
 using System;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -18,9 +17,16 @@ public partial class App : Application
     {
         Dispatcher.UIThread.UnhandledException += OnUnhandledException;
 
-        base.OnFrameworkInitializationCompleted();
+        try
+        {
+            LifetimeService.Current.Startup();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Fatal($"Application startup failed {ex}");
+        }
 
-        _ = StartupAsync();
+        base.OnFrameworkInitializationCompleted();
     }
 
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -28,17 +34,5 @@ public partial class App : Application
         Serilog.Log.Error($"Unhandled UI thread exception: {e.Exception}");
 
         e.Handled = true;
-    }
-
-    private static async Task StartupAsync()
-    {
-        try
-        {
-            await LifetimeService.Current.Startup();
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.Fatal($"Application startup failed {ex}");
-        }
     }
 }
