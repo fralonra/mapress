@@ -7,8 +7,11 @@ on:
       - '!*-alpha*'
       - '!*-beta*'
       - '!*-rc*'
+      - '!*-dev*'
+      - '!*-test*'
       - '!*-aur*'
       - '!*-flatpak*'
+      - '!*-msix*'
   workflow_dispatch:
 
 env:
@@ -281,15 +284,17 @@ jobs:
         include:
           - arch: win-x64
             runner: windows-latest
-            wix_arch: x64
+            msix_arch: x64
           - arch: win-arm64
             runner: windows-11-arm
-            wix_arch: arm64
+            msix_arch: arm64
     runs-on: ${{ matrix.runner }}
     env:
       APP_VERSION: ${{ needs.get-version.outputs.app_version }}
       BUILD_DIR: build
       DIST_DIR: dist
+      MANIFEST_PATH: packaging/windows/appxmanifest.xml
+      ICON_PATH: packaging/mapress.png
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -312,10 +317,62 @@ jobs:
 
           Copy-Item -Path ${env:BUILD_DIR} -Destination ${ZIP_ROOT} -Recurse
 
-          New-Item -ItemType Directory -Path "${env:DIST_DIR}" -Force
+          New-Item -ItemType Directory -Path ${env:DIST_DIR} -Force
 
           Compress-Archive -Path "${ZIP_ROOT}" `
             -DestinationPath "${env:DIST_DIR}/${ZIP_ROOT}.zip" -Force
+
+      - name: Build .msix
+        shell: pwsh
+        run: |
+          $PKG_ROOT="${env:APP_NAME}-${env:APP_VERSION}-${{ matrix.arch }}"
+
+          $MSIX_VERSION = "${env:APP_VERSION}.0"
+          
+          $MANIFEST = Get-Content ${env:MANIFEST_PATH} -Raw
+          $MANIFEST = ${MANIFEST}.Replace("__VERSION__", ${MSIX_VERSION})
+          $MANIFEST = ${MANIFEST}.Replace("__ARCH__", "${{ matrix.msix_arch }}")
+
+          Set-Content `
+            -Path "${PKG_ROOT}\AppxManifest.xml" `
+            -Value ${MANIFEST} `
+            -Encoding utf8
+          
+          $ASSET_DIR = "${PKG_ROOT}\Assets"
+          New-Item -ItemType Directory -Path ${ASSET_DIR} -Force
+
+          $ICONS = @(
+            @{ Size = 44;  Name = "Square44x44Logo.png" }
+            @{ Size = 50;  Name = "StoreLogo.png" }
+            @{ Size = 150; Name = "Square150x150Logo.png" }
+          )
+
+          $MAGICK_DIR = Split-Path (Get-Command magick).Source
+
+          $env:MAGICK_HOME = ${MAGICK_DIR}
+          $env:MAGICK_CODER_MODULE_PATH = "${MAGICK_DIR}\modules\coders"
+
+          foreach ($ICON in ${ICONS}) {
+              $SIZE = ${ICON}.Size
+              $NAME = ${ICON}.Name
+              $OUTPUT = "${ASSET_DIR}\${NAME}"
+
+              & magick ${env:ICON_PATH} `
+                -resize "${SIZE}x${SIZE}" `
+                -gravity center `
+                -background none `
+                -extent "${SIZE}x${SIZE}" `
+                ${OUTPUT}
+          }
+
+          $MAKEAPPX = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\${{ matrix.msix_arch }}\MakeAppx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+
+          & $MAKEAPPX pack `
+            /d ${PKG_ROOT} `
+            /p ${env:DIST_DIR}/${env:APP_NAME}-${env:APP_VERSION}-${{ matrix.msix_arch }}.msix `
+            /o
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
