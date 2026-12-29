@@ -338,8 +338,8 @@ jobs:
 
           New-Item -ItemType Directory -Path ${env:DIST_DIR} -Force
 
-          Compress-Archive -Path "${ZIP_ROOT}" `
-            -DestinationPath "${env:DIST_DIR}/${ZIP_ROOT}.zip" -Force
+          Compress-Archive -Path ${ZIP_ROOT} `
+            -DestinationPath "${env:DIST_DIR}\${ZIP_ROOT}.zip" -Force
 
       - name: Build .msix
         shell: pwsh
@@ -388,15 +388,117 @@ jobs:
             Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
             Select-Object -First 1 -ExpandProperty FullName
 
-          & $MAKEAPPX pack `
+          & ${MAKEAPPX} pack `
             /d ${PKG_ROOT} `
             /p ${env:DIST_DIR}/${env:APP_NAME}-${env:APP_VERSION}-${{ matrix.msix_arch }}.msix `
             /o
 
-      - name: Upload artifacts
+      - name: Upload artifacts for gh release
         uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.arch }}
+          path: ${{ env.DIST_DIR }}/*.zip
+
+      - name: Upload artifacts for ms release
+        uses: actions/upload-artifact@v7
+        with:
+          name: ms-packages-${{ matrix.arch }}
+          path: ${{ env.DIST_DIR }}/*.msix
+
+  bundle-ms:
+    needs: [get-version, package-windows]
+    runs-on: windows-latest
+    env:
+      APP_VERSION: ${{ needs.get-version.outputs.app_version }}
+      BUILD_DIR: build
+      DIST_DIR: dist
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: ms-packages-*
+          path: ${{ env.BUILD_DIR }}
+          merge-multiple: true
+
+      - name: Build .msixupload
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path ${env:DIST_DIR} -Force
+
+          $ZIP_ROOT="bundle"
+          New-Item -ItemType Directory -Path ${ZIP_ROOT} -Force
+
+          $BUNDLE_PATH = "${ZIP_ROOT}\${env:APP_NAME}-${env:APP_VERSION}.msixbundle"
+          $MSIX_VERSION = "${env:APP_VERSION}.0"
+
+          $MAKEAPPX = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\MakeAppx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+
+          & ${MAKEAPPX} bundle `
+            /d ${env:BUILD_DIR} `
+            /p ${BUNDLE_PATH} `
+            /bv ${MSIX_VERSION} `
+            /o
+
+          $ZIP_PATH = "${env:APP_NAME}-${env:APP_VERSION}.zip"
+
+          Compress-Archive -Path "${ZIP_ROOT}\*" `
+            -DestinationPath ${ZIP_PATH} -Force
+          Move-Item ${ZIP_PATH} "${env:DIST_DIR}\${env:APP_NAME}-${env:APP_VERSION}.msixupload" -Force
+          Move-Item ${BUNDLE_PATH} "${env:DIST_DIR}\${env:APP_NAME}-${env:APP_VERSION}.msixbundle" -Force
+
+      - name: Upload artifacts for ms release
+        uses: actions/upload-artifact@v7
+        with:
+          name: msixupload
+          path: ${{ env.DIST_DIR }}/*.msixupload
+      
+      - name: Upload artifacts for WACK
+        uses: actions/upload-artifact@v7
+        with:
+          name: msixbundle
+          path: ${{ env.DIST_DIR }}/*.msixbundle
+          retention-days: 1
+
+  wack:
+    needs: [bundle-ms]
+    runs-on: windows-latest
+    env:
+      BUILD_DIR: build
+      DIST_DIR: dist
+    steps:
+      - name: Download MSIX bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: msixbundle
+          path: ${{ env.BUILD_DIR }}
+
+      - name: Run WACK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path ${env:DIST_DIR} -Force
+
+          $APPCERT = "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe"
+
+          $BUNDLE = Get-ChildItem ${env:BUILD_DIR} -Filter "*.msixbundle" |
+            Select-Object -First 1
+
+          $REPORT = Join-Path (Join-Path ${env:GITHUB_WORKSPACE} ${env:DIST_DIR}) "wack-report.xml"
+
+          & ${APPCERT} reset
+
+          & ${APPCERT} test `
+            -appxpackagepath $BUNDLE.FullName `
+            -reportoutputpath ${REPORT}
+
+          Move-Item "${env:LOCALAPPDATA}\Microsoft\AppCertKit\wack-report.htm" `
+            "${env:DIST_DIR}\wack-report.html" -Force
+
+      - name: Upload WACK report
+        uses: actions/upload-artifact@v7
+        with:
+          name: wack-report-${{ github.ref_name }}
           path: ${{ env.DIST_DIR }}/*
 
   release:
