@@ -74,7 +74,15 @@ cd src/Mapress && dotnet build
 
 Found a bug? Please report it through the [issue](https://github.com/fralonra/mapress-app/issues/new/choose) tracker.
 
-Mapress stores its log files in the `logs` directory under the application's installation directory. When reporting a bug, it's recommended to attach any relevant log files to help with troubleshooting.
+Mapress stores its error log files in these locations by default:
+
+Linux: `/home/<username>/.local/share/Mapress/logs`
+
+macOS: `/Users/<username>/Library/Application Support`
+
+Windows: `C:\Users\<username>\AppData\Local\Mapress\logs`
+
+When reporting a bug, it's recommended to attach any relevant log files to help with troubleshooting.
 
 ## Sponsor
 

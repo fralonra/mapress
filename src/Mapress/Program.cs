@@ -48,9 +48,16 @@ sealed class Program
             .WriteTo.Console();
 
 #if !DEBUG
+        var logsFolder = System.IO.Path.Join(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Mapress/logs"
+        );
         loggerConfig.WriteTo.File(
-            path: "logs/errors-.txt",
-            restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Error,
+            path: System.IO.Path.Join(
+                logsFolder,
+                "errors-.log"
+            ),
+            restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Debug,
             rollingInterval: RollingInterval.Day,
             outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
         );
