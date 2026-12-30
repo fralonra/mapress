@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="using:Mapress.Controls"
     xmlns:ui="using:Mapress.UIKit"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:vm="using:Mapress.ViewModels"
     x:DataType="vm:SculptConfigViewModel">
 
@@ -63,31 +64,27 @@
             FormatString="F2"
             Value="{Binding Offset}" />
 
-        <!-- <SplitButton>
-            <CheckBox IsChecked="{Binding RestrictUpper}">Upper Limit</CheckBox>
-            <SplitButton.Flyout>
+        <Button Content="{materialIcons:MaterialIconExt Kind=ArrowCollapseVertical}"
+            ToolTip.Tip="Set Value Bounds">
+            <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
-                    <ui:SafeNumericUpDown
-                        Width="120"
-                        VerticalContentAlignment="Center"
-                        FormatString="F2"
-                        Value="{Binding Max}" />
+                    <StackPanel Spacing="4" Orientation="Horizontal">
+                        <CheckBox IsChecked="{Binding RestrictUpper}">Upper</CheckBox>
+                        <ui:SafeNumericUpDown
+                            Width="120"
+                            VerticalContentAlignment="Center"
+                            FormatString="F2"
+                            Value="{Binding Max}" />
+                        <CheckBox IsChecked="{Binding RestrictLower}">Lower</CheckBox>
+                        <ui:SafeNumericUpDown
+                            Width="120"
+                            VerticalContentAlignment="Center"
+                            FormatString="F2"
+                            Value="{Binding Min}" />
+                    </StackPanel>
                 </Flyout>
-            </SplitButton.Flyout>
-        </SplitButton>
-
-        <SplitButton>
-            <CheckBox IsChecked="{Binding RestrictLower}">Lower Limit</CheckBox>
-            <SplitButton.Flyout>
-                <Flyout Placement="BottomEdgeAlignedLeft">
-                    <ui:SafeNumericUpDown
-                        Width="120"
-                        VerticalContentAlignment="Center"
-                        FormatString="F2"
-                        Value="{Binding Min}" />
-                </Flyout>
-            </SplitButton.Flyout>
-        </SplitButton>-->
+            </Button.Flyout>
+        </Button>
     </StackPanel>
 
 </UserControl>
