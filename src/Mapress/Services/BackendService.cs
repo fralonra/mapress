@@ -45,14 +45,14 @@ public sealed class BackendService(ushort width, ushort height)
         return _backend.GetBoundingBox(markId);
     }
 
-    public HitTestResult? HitTest(double x, double y, double tolerance)
+    public HitTestResult? HitTest(double x, double y, double tolerance, HitTestOptions? options)
     {
-        return _backend.HitTest(x, y, tolerance);
+        return _backend.HitTest(x, y, tolerance, options);
     }
 
-    public HitTestResult[] HitTestMany(double x1, double y1, double x2, double y2)
+    public HitTestResult[] HitTestRect(double x1, double y1, double x2, double y2, HitTestOptions? options)
     {
-        return _backend.HitTestMany(x1, y1, x2, y2);
+        return _backend.HitTestRect(x1, y1, x2, y2, options);
     }
 
     public void LayoutDocument(Guid id)

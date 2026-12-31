@@ -5,6 +5,7 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Input;
+using Mapress.Backend;
 using Mapress.Common;
 using Mapress.Models;
 using Mapress.Services;
@@ -22,9 +23,9 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
 
     private IDisposable? _brushPipeline;
 
-    private Rect[]? _boundingBoxes;
-    private Point[]? _highlightNodes;
-    private Point[][]? _lineSegments;
+    private Avalonia.Rect[]? _boundingBoxes;
+    private Avalonia.Point[]? _highlightNodes;
+    private Avalonia.Point[][]? _lineSegments;
 
     private bool _syncModel = true;
     private bool _syncUI = false;
@@ -38,12 +39,12 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
 
     public Guid Id { get; }
 
-    public Rect RenderBounds { get; private set; }
+    public Avalonia.Rect RenderBounds { get; private set; }
 
     [Reactive] private bool _redrawFlag;
 
     [Reactive] private Size _canvasSize;
-    [Reactive] private Rect _viewport;
+    [Reactive] private Avalonia.Rect _viewport;
 
     [Reactive] private double _scrollBarHMaximum;
     [Reactive] private double _scrollBarHOffset;
@@ -53,7 +54,7 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
     [Reactive] private double _scrollBarVViewport;
 
     [Reactive] private Cursor _cursor;
-    [Reactive] private Rect _paper;
+    [Reactive] private Avalonia.Rect _paper;
     [Reactive] private double _scale = 1;
     [Reactive] private Vector _translate;
 
@@ -238,7 +239,7 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
         _backend.Translate(Translate.X, Translate.Y);
     }
 
-    public Rect[]? GetBoundingBoxes()
+    public Avalonia.Rect[]? GetBoundingBoxes()
     {
         if (!_needUpdateBoundingBoxes)
         {
@@ -255,7 +256,7 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
                 .Select(value =>
                 {
                     var bounds = _backend.GetBoundingBox(value);
-                    return new Rect(
+                    return new Avalonia.Rect(
                         bounds.X,
                         bounds.Y,
                         bounds.Width,
@@ -269,14 +270,14 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
         return _boundingBoxes;
     }
 
-    public Point[]? GetHighlightNodes()
+    public Avalonia.Point[]? GetHighlightNodes()
     {
         if (!_needUpdateHighlightNodes)
         {
             return _highlightNodes;
         }
 
-        List<Point> nodes = [];
+        List<Avalonia.Point> nodes = [];
 
         foreach (var markId in _data.SelectedMarks)
         {
@@ -319,7 +320,7 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
         return _highlightNodes;
     }
 
-    public Point[][]? GetLineSegments()
+    public Avalonia.Point[][]? GetLineSegments()
     {
         if (!_needUpdateLineSegments)
         {
@@ -334,7 +335,7 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
         }
         else
         {
-            List<Point[]> segments = [];
+            List<Avalonia.Point[]> segments = [];
 
             var marks = _data.SelectedMarks
                 .Select(value => MarkService.Current.Get(Id, value))
@@ -344,17 +345,17 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
                 if (mark is BlockMarkModel block)
                 {
                     var interiors = block.Interiors
-                        .Select(value => value.Select(value => new Point(value.X, value.Y)));
+                        .Select(value => value.Select(value => new Avalonia.Point(value.X, value.Y)));
                     foreach (var interior in interiors)
                     {
                         segments.Add([.. interior]);
                     }
 
-                    segments.Add([.. block.Exterior.Select(value => new Point(value.X, value.Y))]);
+                    segments.Add([.. block.Exterior.Select(value => new Avalonia.Point(value.X, value.Y))]);
                 }
                 else if (mark is LineMarkModel line)
                 {
-                    segments.Add([.. line.Path.Select(value => new Point(value.X, value.Y))]);
+                    segments.Add([.. line.Path.Select(value => new Avalonia.Point(value.X, value.Y))]);
                 }
             }
 
@@ -419,7 +420,7 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
         }
     }
 
-    public void HandlePointerEntered(Point position)
+    public void HandlePointerEntered(Avalonia.Point position)
     {
         if (ToolService.Current.Tool is ToolBase tool && tool.IsVisible)
         {
@@ -427,19 +428,19 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
         }
     }
 
-    public ulong? HitTest(Point position, double tolerance)
+    public ulong? HitTest(Avalonia.Point position, double tolerance, HitTestOptions? options)
     {
-        return _backend.HitTest(position.X, position.Y, tolerance)?.Mark;
+        return _backend.HitTest(position.X, position.Y, tolerance, options)?.Mark;
     }
 
-    public ulong[] HitTestMany(Rect rect)
+    public ulong[] HitTestRect(Avalonia.Rect rect, HitTestOptions? options)
     {
-        return HitTestMany(rect.Left, rect.Top, rect.Right, rect.Bottom);
+        return HitTestRect(rect.Left, rect.Top, rect.Right, rect.Bottom, options);
     }
 
-    public ulong[] HitTestMany(double x1, double y1, double x2, double y2)
+    public ulong[] HitTestRect(double x1, double y1, double x2, double y2, HitTestOptions? options)
     {
-        return [.. _backend.HitTestMany(x1, y1, x2, y2).Select(res => res.Mark)];
+        return [.. _backend.HitTestRect(x1, y1, x2, y2, options).Select(res => res.Mark)];
     }
 
     public void MarkDirty()
@@ -532,7 +533,7 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
         RedrawFlag = !RedrawFlag;
     }
 
-    public void SetViewport(Rect bounds)
+    public void SetViewport(Avalonia.Rect bounds)
     {
         Viewport = bounds.Translate(new Vector(-bounds.Width * 0.5, -bounds.Height * 0.5));
     }
@@ -766,6 +767,6 @@ public partial class DocumentCanvasViewModel : ViewModelBase, IPaletteChangedNot
 
     private void SetPaper(ushort width, ushort height)
     {
-        Paper = new Rect(-width * 0.5, -height * 0.5, width, height);
+        Paper = new Avalonia.Rect(-width * 0.5, -height * 0.5, width, height);
     }
 }

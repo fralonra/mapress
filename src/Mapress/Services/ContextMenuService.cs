@@ -69,7 +69,7 @@ public sealed class ContextMenuService : NotifyPropChanged
             return null;
         }
 
-        var id = HitTestService.HitTestMark(documentId, position);
+        var id = HitTestService.HitTestMark(documentId, position, null);
         TargetOnMark = id is ulong;
 
         Open(key);

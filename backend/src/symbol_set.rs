@@ -103,7 +103,7 @@ impl SymbolSet {
     }
 
     fn remove_symbol(&self, id: SymbolId) -> Result<(), Error> {
-        if self.inner.write().data.remove(&id).is_none() {
+        if self.inner.write().data.shift_remove(&id).is_none() {
             return Err(Error::InvalidSymbolId(id));
         }
 

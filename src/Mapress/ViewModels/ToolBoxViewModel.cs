@@ -67,6 +67,7 @@ public partial class ToolBoxViewModel : ViewModelBase
         var tools = new (string, Func<UserControl>)[]
         {
             (ZoomTool.ToolKey, () => new ZoomConfig()),
+            (SelectTool.ToolKey, () => new SelectConfig()),
             (InspectTool.ToolKey, () => new InspectConfig()),
             (NodeTool.ToolKey, () => new NodeConfig()),
             (PointTool.ToolKey, () => new PointConfig()),

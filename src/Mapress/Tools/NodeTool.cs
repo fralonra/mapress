@@ -382,7 +382,7 @@ public sealed partial class NodeTool : ToolWithChangingCursorBase, IToolWithMark
         if (NodeIndexes.Count == 0)
         {
             var documentId = (Guid)WorkspaceService.Current.CurrentDocumentId!;
-            var id = HitTestService.HitTestMark(documentId, position);
+            var id = HitTestService.HitTestMark(documentId, position, null);
             if (id != MarkId)
             {
                 DocumentService.Current.DeselectAllMarks(documentId);

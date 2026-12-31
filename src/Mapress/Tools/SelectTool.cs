@@ -4,6 +4,7 @@ using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Input;
 using Mapress.Actions;
+using Mapress.Backend;
 using Mapress.Common;
 using Mapress.Services;
 using Mapress.Tool;
@@ -12,6 +13,17 @@ using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
 namespace Mapress.Tools;
+
+[Flags]
+public enum SelectMarkFlag : byte
+{
+    All = Point | Line | Block | Label | External,
+    Point = 1 << 0,    // 00001 (1)
+    Line = 1 << 1,     // 00010 (2)
+    Block = 1 << 2,    // 00100 (4)
+    Label = 1 << 3,    // 01000 (8)
+    External = 1 << 4, // 10000 (16)
+}
 
 public sealed partial class SelectTool : ToolWithChangingCursorBase, IToolWithMarkNotify
 {
@@ -35,11 +47,13 @@ public sealed partial class SelectTool : ToolWithChangingCursorBase, IToolWithMa
     private bool _isCtrlPressing;
     private bool _isDragging;
 
-    private Point? _draggingStartPosition;
-    private Point? _lastMousePosition;
+    private Avalonia.Point? _draggingStartPosition;
+    private Avalonia.Point? _lastMousePosition;
     private List<ulong> _selectedMarks = [];
 
     [Reactive] private ulong? _hoveredId;
+    [Reactive] private bool _onActivedLayer;
+    [Reactive] private SelectMarkFlag _selectMarkFlag = SelectMarkFlag.All;
 
     public SelectTool() : base(
         ToolKey,
@@ -134,12 +148,12 @@ public sealed partial class SelectTool : ToolWithChangingCursorBase, IToolWithMa
                     ChoreographyService.MarkStaleBoundingBoxesCurrent();
                 }
             }
-            else if (_draggingStartPosition is Point startPosition)
+            else if (_draggingStartPosition is Avalonia.Point startPosition)
             {
-                var topLeft = new Point(
+                var topLeft = new Avalonia.Point(
                    Math.Min(startPosition.X, position.X), Math.Min(startPosition.Y, position.Y)
                );
-                var bottomRight = new Point(
+                var bottomRight = new Avalonia.Point(
                     Math.Max(startPosition.X, position.X), Math.Max(startPosition.Y, position.Y)
                 );
                 var rect = new AuxiliaryRect(new(topLeft, bottomRight));
@@ -150,7 +164,7 @@ public sealed partial class SelectTool : ToolWithChangingCursorBase, IToolWithMa
         }
         else
         {
-            HoveredId = HitTestService.HitTestMark((Guid)documentId, position);
+            HoveredId = HitTestService.HitTestMark((Guid)documentId, position, GetHitTestOptions());
         }
     }
 
@@ -181,7 +195,7 @@ public sealed partial class SelectTool : ToolWithChangingCursorBase, IToolWithMa
         _draggingStartPosition = position;
         _lastMousePosition = position;
 
-        var id = HitTestService.HitTestMark(documentId, position);
+        var id = HitTestService.HitTestMark(documentId, position, GetHitTestOptions());
         if (id is ulong markId)
         {
             if (_isCtrlPressing)
@@ -216,21 +230,24 @@ public sealed partial class SelectTool : ToolWithChangingCursorBase, IToolWithMa
             return;
         }
 
-        if (!_isCtrlPressing && _action is null && _draggingStartPosition is Point startPosition)
+        if (!_isCtrlPressing && _action is null && _draggingStartPosition is Avalonia.Point startPosition)
         {
             var position = e.Position;
             if (Math.Abs(startPosition.X - position.X) > 1 &&
                 Math.Abs(startPosition.Y - position.Y) > 1)
             {
                 var documentId = (Guid)WorkspaceService.Current.CurrentDocumentId!;
-                var topLeft = new Point(
+                var topLeft = new Avalonia.Point(
                         Math.Min(startPosition.X, position.X), Math.Min(startPosition.Y, position.Y)
                     );
-                var bottomRight = new Point(
+                var bottomRight = new Avalonia.Point(
                     Math.Max(startPosition.X, position.X), Math.Max(startPosition.Y, position.Y)
                 );
+
                 var result = HitTestService.HitTestMarks(
-                    documentId, new(topLeft, bottomRight)
+                    documentId,
+                    new(topLeft, bottomRight),
+                    GetHitTestOptions()
                 );
 
                 DocumentService.Current.DeselectAllMarks(documentId);
@@ -260,5 +277,21 @@ public sealed partial class SelectTool : ToolWithChangingCursorBase, IToolWithMa
     public void SetMarks(Guid Document, ulong[]? marks)
     {
         this.RaiseAndSetIfChanged(ref _selectedMarks, marks is null ? [] : [.. marks]);
+    }
+
+    private HitTestOptions? GetHitTestOptions()
+    {
+        HitTestOptions? options = null;
+        if (OnActivedLayer || SelectMarkFlag != SelectMarkFlag.All)
+        {
+            ulong[]? layerIds = null;
+            if (OnActivedLayer)
+            {
+                layerIds = [(ulong)WorkspaceService.Current.CurrentLayerId!];
+            }
+            options = new HitTestOptions(layerIds, (byte)SelectMarkFlag);
+        }
+
+        return options;
     }
 }

@@ -1,24 +1,29 @@
 using System;
 using System.Collections.Generic;
 using Avalonia;
+using Mapress.Backend;
 using Mapress.Models;
 
 namespace Mapress.Services;
 
 public sealed class HitTestService
 {
-    public static ulong? HitTestMark(Guid documentId, Point position)
+    public static ulong? HitTestMark(Guid documentId, Avalonia.Point position, HitTestOptions? options)
     {
         return WorkspaceService.Current.GetDocumentViewModel(documentId)?
-            .HitTest(position, SettingService.Current.Settings.HitTestTolerance);
+            .HitTest(
+                position,
+                SettingService.Current.Settings.HitTestTolerance,
+                options
+            );
     }
 
-    public static ulong[]? HitTestMarks(Guid documentId, Rect rect)
+    public static ulong[]? HitTestMarks(Guid documentId, Avalonia.Rect rect, HitTestOptions? options)
     {
-        return WorkspaceService.Current.GetDocumentViewModel(documentId)?.HitTestMany(rect);
+        return WorkspaceService.Current.GetDocumentViewModel(documentId)?.HitTestRect(rect, options);
     }
 
-    public static (int, Backend.Point)? HitTestNode(Guid documentId, ulong markId, Point position, double threshold)
+    public static (int, Backend.Point)? HitTestNode(Guid documentId, ulong markId, Avalonia.Point position, double threshold)
     {
         var mark = MarkService.Current.Get(documentId, markId);
         if (mark is null || (mark is not BlockMarkModel && mark is not LineMarkModel))
@@ -73,14 +78,14 @@ public sealed class HitTestService
 
         return null;
 
-        static bool HitTest(Point p1, Backend.Point p2, double threshold)
+        static bool HitTest(Avalonia.Point p1, Backend.Point p2, double threshold)
         {
             return p1.X <= p2.X + threshold && p1.X >= p2.X - threshold &&
                 p1.Y <= p2.Y + threshold && p1.Y >= p2.Y - threshold;
         }
     }
 
-    public static (int, Backend.Point)[]? HitTestNodes(Guid documentId, ulong markId, Rect rect)
+    public static (int, Backend.Point)[]? HitTestNodes(Guid documentId, ulong markId, Avalonia.Rect rect)
     {
         var mark = MarkService.Current.Get(documentId, markId);
         if (mark is null || (mark is not BlockMarkModel && mark is not LineMarkModel))
@@ -102,7 +107,7 @@ public sealed class HitTestService
             for (; i < exterior.Length; i++)
             {
                 var point = exterior[i];
-                if (rect.Contains(new Point(point.X, point.Y)))
+                if (rect.Contains(new Avalonia.Point(point.X, point.Y)))
                 {
                     res.Add((i, point));
                 }
@@ -113,7 +118,7 @@ public sealed class HitTestService
                 for (var j = 0; j < interior.Length; j++)
                 {
                     var point = interior[j];
-                    if (rect.Contains(new Point(point.X, point.Y)))
+                    if (rect.Contains(new Avalonia.Point(point.X, point.Y)))
                     {
                         res.Add((i, point));
                     }
@@ -128,7 +133,7 @@ public sealed class HitTestService
             for (var i = 0; i < path.Length; i++)
             {
                 var point = path[i];
-                if (rect.Contains(new Point(point.X, point.Y)))
+                if (rect.Contains(new Avalonia.Point(point.X, point.Y)))
                 {
                     res.Add((i, point));
                 }

@@ -5,13 +5,18 @@ use image::{
     codecs::png::{CompressionType, FilterType, PngEncoder},
 };
 use mapress_backend_skia::{BackendTrait, SkiaBackend};
-use mapress_cartographer::cartographer::Cartographer;
+use mapress_cartographer::{cartographer::Cartographer, hit_test};
 use mapress_core::{primitives, vector::mark::MarkId};
 use parking_lot::RwLock;
 
 use crate::{
-    VecRaw, document::Document, errors::Error, hit_test::HitTestResult, primitive::Rect,
-    project::Project, resources::Resources,
+    VecRaw,
+    document::Document,
+    errors::Error,
+    hit_test::{HitTestOptions, HitTestResult},
+    primitive::Rect,
+    project::Project,
+    resources::Resources,
 };
 
 type PinedU8Slice = Pin<Box<[u8]>>;
@@ -78,20 +83,40 @@ impl RustBackend {
         Rect::from(self.inner.read().bounding_box(mark_ids))
     }
 
-    fn hit_test(&self, x: f64, y: f64, tolerance: f64) -> Option<HitTestResult> {
+    fn hit_test(
+        &self,
+        x: f64,
+        y: f64,
+        tolerance: f64,
+        options: Option<HitTestOptions>,
+    ) -> Option<HitTestResult> {
         self.inner
             .read()
-            .hit_test(primitives::Point::new(x, y), tolerance)
+            .hit_test_point(
+                primitives::Point::new(x, y),
+                tolerance,
+                options.map(hit_test::HitTestOptions::from),
+            )
             .map(HitTestResult::from)
     }
 
-    fn hit_test_many(&self, x1: f64, y1: f64, x2: f64, y2: f64) -> Vec<HitTestResult> {
+    fn hit_test_rect(
+        &self,
+        x1: f64,
+        y1: f64,
+        x2: f64,
+        y2: f64,
+        options: Option<HitTestOptions>,
+    ) -> Vec<HitTestResult> {
         self.inner
             .read()
-            .hit_test_many(primitives::Rect::new(
-                primitives::Point::new(x1, y1),
-                primitives::Point::new(x2, y2),
-            ))
+            .hit_test_rect(
+                primitives::Rect::new(
+                    primitives::Point::new(x1, y1),
+                    primitives::Point::new(x2, y2),
+                ),
+                options.map(hit_test::HitTestOptions::from),
+            )
             .into_iter()
             .map(HitTestResult::from)
             .collect::<Vec<HitTestResult>>()

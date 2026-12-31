@@ -3,7 +3,7 @@ using System;
 namespace Mapress.Tools;
 
 [Flags]
-public enum RequestedData
+public enum RequestedData : byte
 {
     None = 0,
     Canvas = 1 << 0,  // 00001 (1)
